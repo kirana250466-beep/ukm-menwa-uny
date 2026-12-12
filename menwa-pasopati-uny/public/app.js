@@ -116,7 +116,7 @@ async function uploadImage(file,max=1400){
 function pubHead(){
   const s=DB.site, so=s.social||{};
   const nm=s.socialNames||{};const socials=[['facebook','Facebook'],['twitter','X / Twitter'],['instagram','Instagram'],['tiktok','TikTok']]
-    .filter(([k])=>so[k]).map(([k,l])=>`<a href="${esc(safeUrl(so[k]))}" target="_blank" rel="noopener" title="${l}${nm[k]?': '+esc(nm[k]):''}" aria-label="${l}">${IC[k]}</a>`).join('')
+    .filter(([k])=>so[k]).map(([k,l])=>`<a href="${esc(safeUrl(so[k]))}" target="_blank" rel="noopener" title="${l}${nm[k]?': '+esc(nm[k]):''}" aria-label="${l}"${nm[k]?' class="has-n"':''}>${IC[k]}${nm[k]?`<span>${esc(nm[k])}</span>`:''}</a>`).join('')
     + (so.email?`<a href="#home" title="${esc(so.email)}" aria-label="Email" data-mail="${esc(s.emailSso?s.emailSso+' | ':'')}${esc(so.email)}">${IC.email}</a>`:'');
   return `  <div class="topbar"><div class="wrap">
     <div class="info">${s.phone?`<span><b>Telepon</b> : ${esc(s.phone)}</span>`:''}${s.wa?`<span><b>WhatsApp</b> : ${esc(s.wa)}</span>`:''}${s.emailSso?`<span><b>Email SSO</b> : ${esc(s.emailSso)}</span>`:''}${s.email?`<span><b>Email</b> : ${esc(s.email)}</span>`:''}${s.infoLabel?`<span>${s.infoLink?`<a href="${esc(safeUrl(s.infoLink))}" target="_blank" rel="noopener">${esc(s.infoLabel)}</a>`:esc(s.infoLabel)}</span>`:''}</div>
