@@ -23,6 +23,9 @@ img{max-width:100%;display:block}
 .social a{width:34px;height:34px;display:grid;place-items:center;border:1px solid #3b4630;border-radius:50%;color:#e8e3cc;text-decoration:none;transition:.2s}
 .social a:hover{background:var(--beret);border-color:var(--beret);color:#fff}
 .social svg{width:16px;height:16px;fill:currentColor}
+.social a.has-n{width:auto;display:inline-flex;align-items:center;gap:7px;padding:0 13px 0 10px;border-radius:20px;font-size:13px;white-space:nowrap}
+@media(max-width:900px){.social{flex-wrap:wrap}}
+@media(max-width:520px){.social a.has-n span{display:none}.social a.has-n{width:34px;padding:0;justify-content:center}}
 
 /* ===== header ===== */
 header.main{position:sticky;top:0;z-index:30;background:var(--paper);border-bottom:3px solid var(--olive-700);box-shadow:0 2px 0 var(--beret)}
