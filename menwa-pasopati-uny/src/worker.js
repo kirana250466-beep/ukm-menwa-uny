@@ -190,11 +190,11 @@ export class MenwaDB {
     for (const key of CONTENT_KEYS) {
       if (this.getKv(key) === null) this.setKv(key, JSON.stringify(SEED[key]));
     }
-    // perbaikan tautan Facebook pada data yang sudah terlanjur tersimpan (hanya bila masih tautan pencarian lama)
+    // perbaikan tautan Facebook pada data yang sudah terlanjur tersimpan (hanya bila masih tautan lama yang keliru)
     try {
       const site = JSON.parse(this.getKv("site") || "null");
-      if (site && site.social && /facebook\.com\/search\//.test(String(site.social.facebook || ""))) {
-        site.social.facebook = "https://www.facebook.com/share/1K7VVSmXgL/";
+      if (site && site.social && /facebook\.com\/(search\/|share\/1K7VVSmXgL)/.test(String(site.social.facebook || ""))) {
+        site.social.facebook = "https://web.facebook.com/menwa.pasopati";
         this.setKv("site", JSON.stringify(site));
       }
     } catch (e) {
