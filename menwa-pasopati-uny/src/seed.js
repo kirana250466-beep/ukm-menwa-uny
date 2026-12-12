@@ -11,7 +11,7 @@ export const SEED = {
     "infoLabel": "",
     "infoLink": "",
     "social": {
-      "facebook": "https://www.facebook.com/search/top?q=Menwa%20UNY",
+      "facebook": "https://www.facebook.com/share/1K7VVSmXgL/",
       "twitter": "",
       "instagram": "https://www.instagram.com/menwa.uny/",
       "tiktok": "https://www.tiktok.com/search?q=Menwa%20Pasopati%20UNY",
