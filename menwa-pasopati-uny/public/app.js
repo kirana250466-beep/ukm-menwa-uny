@@ -665,14 +665,14 @@ function bindEdit(){
   const persist=async(m,keys)=>{try{await saveKeys(keys||['site']);toast(m||'Tersimpan');return true}catch(e){if(!authFail(e))toast(e.message);try{await loadData()}catch{}return false}};
   const s=DB.site;
   let f;
-  if(f=$('#f-site'))f.onsubmit=async e=>{e.preventDefault();['phone','wa','email','emailSso','address','infoLabel','infoLink','hours'].forEach(k=>s[k]=val(f,k));s.socialNames=s.socialNames||{};['instagram','facebook','tiktok','twitter'].forEach(k=>s.socialNames[k]=val(f,'n_'+k));
+  if(f=$('#f-site'))f.onsubmit=async e=>{e.preventDefault();const f=e.target;['phone','wa','email','emailSso','address','infoLabel','infoLink','hours'].forEach(k=>s[k]=val(f,k));s.socialNames=s.socialNames||{};['instagram','facebook','tiktok','twitter'].forEach(k=>s.socialNames[k]=val(f,'n_'+k));
     const l=val(f,'infoLink');if(l&&!/^https:\/\//.test(l)){toast('URL harus diawali https://');return}
     for(const k of['facebook','instagram','tiktok','twitter']){const v=val(f,k);if(v&&!/^https:\/\//.test(v)){toast(k+': URL harus diawali https://');return}s.social[k]=v}
     s.social.email=val(f,'semail');await persist('Tersimpan',['site'])};
-  if(f=$('#f-hero')){hookUp('hero');f.onsubmit=async e=>{e.preventDefault();['heroTitle','heroSub','heroLoc'].forEach(k=>s[k]=val(f,k));if('hero' in pending)s.heroImage=pending.hero;if(await persist('Tersimpan',['site']))render()}}
-  if(f=$('#f-reg'))f.onsubmit=async e=>{e.preventDefault();['regTitle','regText','regBtn','regLink'].forEach(k=>s[k]=val(f,k));if(s.regLink&&!/^https:\/\//.test(s.regLink)){toast('URL harus diawali https://');return}await persist('Tersimpan',['site'])};
-  if(f=$('#f-cmd')){hookUp('cmd');f.onsubmit=async e=>{e.preventDefault();['name','rank','topic','quote'].forEach(k=>s.commander[k]=val(f,k));if('cmd' in pending)s.commander.photo=pending.cmd;if(await persist('Tersimpan',['site']))render()}}
-  if(f=$('#f-news')){hookUp('newscover');f.onsubmit=async e=>{e.preventDefault();const ex=$('#extra-new');const photos=[];for(const fl of [...(ex.files||[])].slice(0,6)){try{photos.push(await uploadImage(fl,1200))}catch{}}
+  if(f=$('#f-hero')){hookUp('hero');f.onsubmit=async e=>{e.preventDefault();const f=e.target;['heroTitle','heroSub','heroLoc'].forEach(k=>s[k]=val(f,k));if('hero' in pending)s.heroImage=pending.hero;if(await persist('Tersimpan',['site']))render()}}
+  if(f=$('#f-reg'))f.onsubmit=async e=>{e.preventDefault();const f=e.target;['regTitle','regText','regBtn','regLink'].forEach(k=>s[k]=val(f,k));if(s.regLink&&!/^https:\/\//.test(s.regLink)){toast('URL harus diawali https://');return}await persist('Tersimpan',['site'])};
+  if(f=$('#f-cmd')){hookUp('cmd');f.onsubmit=async e=>{e.preventDefault();const f=e.target;['name','rank','topic','quote'].forEach(k=>s.commander[k]=val(f,k));if('cmd' in pending)s.commander.photo=pending.cmd;if(await persist('Tersimpan',['site']))render()}}
+  if(f=$('#f-news')){hookUp('newscover');f.onsubmit=async e=>{e.preventDefault();const f=e.target;const ex=$('#extra-new');const photos=[];for(const fl of [...(ex.files||[])].slice(0,6)){try{photos.push(await uploadImage(fl,1200))}catch{}}
     DB.news.push({id:uid(),title:val(f,'title'),date:val(f,'date')||today(),author:val(f,'author')||'humas',cover:pending.newscover||'',photos,body:val(f,'body')});if(await persist('Berita diterbitkan',['news']))render()}}
   document.querySelectorAll('[data-delnews]').forEach(b=>b.onclick=async()=>{DB.news=DB.news.filter(n=>n.id!==b.dataset.delnews);if(await persist('Berita dihapus',['news']))render()});
   document.querySelectorAll('[data-editnews]').forEach(b=>b.onclick=()=>{
@@ -687,9 +687,9 @@ function bindEdit(){
       const exf=[...($('#extra-edit').files||[])].slice(0,6);if(exf.length){const ph=[];for(const fl of exf){try{ph.push(await uploadImage(fl,1200))}catch{}}n.photos=ph}else if(clrEx)n.photos=[];
       if(await persist('Berita diperbarui',['news'])){closeModal();render()}};
   });
-  if(f=$('#f-ann'))f.onsubmit=async e=>{e.preventDefault();DB.ann.push({id:uid(),title:val(f,'title'),dt:val(f,'dt')});if(await persist('Pengumuman ditambahkan',['ann']))render()};
+  if(f=$('#f-ann'))f.onsubmit=async e=>{e.preventDefault();const f=e.target;DB.ann.push({id:uid(),title:val(f,'title'),dt:val(f,'dt')});if(await persist('Pengumuman ditambahkan',['ann']))render()};
   document.querySelectorAll('[data-delann]').forEach(b=>b.onclick=async()=>{DB.ann=DB.ann.filter(a=>a.id!==b.dataset.delann);if(await persist('Dihapus',['ann']))render()});
-  if(f=$('#f-ev'))f.onsubmit=async e=>{e.preventDefault();DB.events.push({id:uid(),date:val(f,'date'),title:val(f,'title')});if(await persist('Event ditambahkan',['events']))render()};
+  if(f=$('#f-ev'))f.onsubmit=async e=>{e.preventDefault();const f=e.target;DB.events.push({id:uid(),date:val(f,'date'),title:val(f,'title')});if(await persist('Event ditambahkan',['events']))render()};
   document.querySelectorAll('[data-delev]').forEach(b=>b.onclick=async()=>{DB.events=DB.events.filter(a=>a.id!==b.dataset.delev);if(await persist('Dihapus',['events']))render()});
 }
 
