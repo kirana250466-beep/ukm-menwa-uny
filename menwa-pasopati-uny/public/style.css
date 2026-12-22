@@ -300,3 +300,38 @@ table.t input,table.t select{color:#000;width:100%;padding:6px 8px;border:1px so
 .role.komandan{background:#b4262b}.role.kaur{background:#b08a1c}
 
 .boot{padding:90px 20px;text-align:center;color:#667058;font-family:'Oswald';letter-spacing:.1em;text-transform:uppercase}
+
+/* ===== materi ===== */
+.mat-card{display:flex;align-items:center;gap:16px;background:#fffdf4;border:1px solid #cfc7a4;border-left:6px solid var(--beret);padding:16px 20px;text-decoration:none;color:inherit;transition:.2s}
+.mat-card:hover{border-color:var(--beret);box-shadow:5px 5px 0 var(--beret);transform:translate(-2px,-2px)}
+.mat-ic{width:52px;height:52px;flex:none;display:grid;place-items:center;background:var(--olive-700);color:#f1ecd2;border-radius:3px;font-family:'Oswald';font-size:13px;letter-spacing:.05em}
+.mat-ic.sm{width:40px;height:28px;font-size:11px}
+.mat-tx{flex:1;min-width:0;display:block}.mat-tx>*{display:block;overflow-wrap:anywhere}
+.mat-tx small{font-family:'Oswald';letter-spacing:.14em;font-size:11px;color:var(--beret)}
+.mat-tx b{font-size:17px;color:var(--olive-800)}.mat-tx span{font-size:13px;color:var(--muted)}
+.mat-go{font-family:'Oswald';letter-spacing:.1em;font-size:13px;text-transform:uppercase;color:var(--beret);white-space:nowrap}
+.mat-list{border-top:1px dashed #cfc7a4;margin-top:16px;padding-top:10px}
+.mat-list>small{font-family:'Oswald';letter-spacing:.14em;font-size:11px}
+.mat-row{display:flex;align-items:center;gap:10px;padding:6px 0;flex-wrap:wrap}
+.mat-name{flex:1;min-width:140px;font-weight:600;overflow-wrap:anywhere}
+.mat-row .ib{text-decoration:none}
+.mat-modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.mat-modes button{background:#fffdf4;border:2px solid #cfc7a4;padding:16px;text-align:left;cursor:pointer}
+.mat-modes button b{display:block;font-family:'Oswald';letter-spacing:.08em;text-transform:uppercase;font-size:17px;color:var(--olive-700)}
+.mat-modes button span{font-size:13.5px;color:var(--muted)}
+.mat-modes button.on{border-color:var(--beret);background:#f2e9f8;box-shadow:4px 4px 0 var(--beret)}
+@media(max-width:560px){.mat-modes{grid-template-columns:1fr}.mat-go{display:none}}
+.mat-drop{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;border:2px dashed #8d8763;background:#fff;padding:32px 16px;margin-bottom:16px;cursor:pointer}
+.mat-drop:hover,.mat-drop.over,.mat-drop:focus-within{border-color:var(--beret);background:#f8f3fc}
+.mat-drop input{position:absolute;opacity:0;width:1px;height:1px}
+.mat-drop span{font-size:13.5px;color:var(--muted)}.mat-drop em{font-style:normal;font-weight:700;color:var(--ok);overflow-wrap:anywhere}
+#mat-body{min-height:240px}
+.mat-acts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.mat-doc{background:#fff;border:1px solid #cfc7a4;border-top:5px solid var(--beret);padding:26px 30px;margin-bottom:16px;line-height:1.75;overflow-wrap:anywhere}
+.mat-doc.page{margin:16px 0}
+.mat-doc small{font-family:'Oswald';letter-spacing:.14em;font-size:12px;color:var(--beret)}
+.mat-doc h2{font-size:26px;color:var(--olive-700);margin-bottom:14px;line-height:1.25}
+.mat-doc h3{font-size:19px;color:var(--olive-700);margin:20px 0 8px}
+.mat-doc h4{font-size:16px;margin:14px 0 6px}
+.mat-doc p{margin-bottom:12px}.mat-doc ul,.mat-doc ol{margin:0 0 12px 22px}
+.tr-body>.tr-test+.mat-card{margin-top:14px}
