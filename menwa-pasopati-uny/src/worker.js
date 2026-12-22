@@ -236,7 +236,8 @@ export class MenwaDB {
         const origin = request.headers.get("Origin");
         if (origin && new URL(origin).host !== url.host) return fail(403, "Asal permintaan tidak diizinkan.");
         const ct = (request.headers.get("Content-Type") || "").toLowerCase();
-        if (method !== "DELETE" && path !== "/api/logout" && !ct.startsWith("application/json") && !ct.startsWith("image/"))
+        const isUpload = path === "/api/training/material-file" && ct.startsWith("application/octet-stream");
+        if (method !== "DELETE" && path !== "/api/logout" && !isUpload && !ct.startsWith("application/json") && !ct.startsWith("image/"))
           return fail(415, "Jenis konten tidak didukung.");
       }
 
