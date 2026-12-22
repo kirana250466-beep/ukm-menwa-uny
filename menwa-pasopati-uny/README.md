@@ -64,6 +64,18 @@ Alur: **Dashboard → Program → Capaian / Metode (mis. Teori, Pre Test) → Te
 - Tes awal **Pre Test Pendidikan Dasar Mahakarta 2026** sudah berisi 15 pilihan ganda dan 3 uraian.
   **Periksa kembali kunci jawaban** pada menu Buat Soal sebelum dipakai.
 
+### Materi
+
+Pada halaman metode, tiap kartu tes punya tombol **＋ Tambah Materi** (Developer, Kaur, Komandan pada programnya).
+
+- **Upload File**: PDF, Word, PowerPoint, Excel, JPG, PNG; maksimal 10 MB.
+- **Tulis Materi**: ketik isi, klik **Generate** untuk melihat hasil rapinya, lalu **Terbitkan**. Bila
+  `OPENAI_API_KEY` sudah diisi, tombol **Kembangkan dengan AI** menyusun materi dari catatan pendek
+  (catatan dikirim ke OpenAI hanya saat tombol ditekan; periksa hasilnya sebelum diterbitkan).
+
+Materi tampil sebagai kartu di atas kartu tes peserta, walaupun tesnya belum dibuka. Menghapus tes atau
+metode ikut menghapus materinya. Maksimal 20 materi per tes.
+
 ### Penilaian uraian dengan AI (GPT-5 mini) — opsional
 
 Tanpa pengaturan ini semuanya tetap berjalan; tombol AI hanya menampilkan pesan dan Anda menilai manual.
@@ -99,6 +111,8 @@ Salin `.dev.vars.example` menjadi `.dev.vars` bila ingin menguji penilaian AI.
 wrangler.jsonc      konfigurasi Worker (tanpa ID yang perlu diisi)
 src/worker.js       API, login, hak akses, konten beranda
 src/training.js     modul pelatihan (program, soal, nilai, AI)
+src/materials.js    materi (unggah file, tulisan, generate AI)
+public/materi.js    tampilan materi
 src/seed.js         isi awal (berita, pelatihan, akun awal)
 public/             tampilan (index.html, app.js, style.css, img/)
 ```
