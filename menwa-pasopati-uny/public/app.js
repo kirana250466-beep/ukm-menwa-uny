@@ -59,7 +59,7 @@ async function loadUsers(){USERS=(await api('GET','/api/manage/users')).users||[
 async function loadTraining(){
   if(!me||me.role==='admin'){DB.users=[];DB.tr={stages:[],tests:[],qs:{},st:{},rev:{},programs:[],sc:[]};TRPROGS=[];return}
   const d=await api('GET','/api/training');
-  DB.tr={stages:d.stages,tests:d.tests,qs:d.qs,st:d.st,rev:d.rev||{},programs:[],sc:d.attempts};
+  DB.tr={stages:d.stages,tests:d.tests,qs:d.qs,st:d.st,rev:d.rev||{},programs:[],sc:d.attempts,mats:d.mats||{}};
   DB.users=(d.people||[]).map(p=>({username:p.username,program:p.program,role:'participant'}));
   TRPROGS=d.programs||[];AIOK=!!d.aiAvailable;lastTrLoad=Date.now();
 }
@@ -420,17 +420,17 @@ function viewMethod(sid){
     const n=new Set(DB.tr.sc.filter(a=>a.testId===t.id).map(a=>a.username)).size;
     if(isMgr())return `<div class="tr-test"><div class="top"><div><h3>${esc(t.name)}</h3><small>👥 ${n} peserta mengerjakan · ${qsOf(t.id).length} soal</small></div>
       <label class="sw"><span>AI Grading</span><input type="checkbox" data-ai="${t.id}" ${t.ai?'checked':''}><i></i><b>${t.ai?'ON':'OFF'}</b></label></div>
-      <div class="acts"><a class="btn sm" href="#tb-${t.id}">✎ Buat Soal</a><a class="btn sm ghost" href="#ts-${t.id}">👥 Lihat Peserta</a><a class="btn sm ghost" href="#tq-${t.id}">👁 Preview</a>
-      <span class="sp"></span><button class="ib" data-rnt="${t.id}" title="Ubah nama tes">✎</button><button class="ib dng" data-delt="${t.id}" title="Hapus tes">✕</button></div></div>`;
+      <div class="acts"><a class="btn sm" href="#tb-${t.id}">✎ Buat Soal</a><a class="btn sm ghost" href="#ts-${t.id}">👥 Lihat Peserta</a><a class="btn sm ghost" href="#tq-${t.id}">👁 Preview</a><a class="btn sm beret" href="#mn-${t.id}">＋ Tambah Materi</a>
+      <span class="sp"></span><button class="ib" data-rnt="${t.id}" title="Ubah nama tes">✎</button><button class="ib dng" data-delt="${t.id}" title="Hapus tes">✕</button></div>${materialListMgr(t.id)}</div>`;
     const st=stOf(t.id),a=attemptsOf(t.id,me.username),s2=statusOf(t.id,me.username),left=st.maxAttempts-a.length;
-    return `<div class="tr-test"><div class="top"><div><h3>${esc(t.name)}</h3><small>${qsOf(t.id).length} soal${st.timerOn?' · '+st.minutes+' menit':''} · batas lulus ${st.pass}/1000</small></div><span class="badge ${s2.k}">${s2.b?(s2.k==='pend'?s2.t:Math.round(s2.b.r.score)+' · '+s2.t):s2.t}</span></div>
+    return `${materialCards(t.id)}<div class="tr-test"><div class="top"><div><h3>${esc(t.name)}</h3><small>${qsOf(t.id).length} soal${st.timerOn?' · '+st.minutes+' menit':''} · batas lulus ${st.pass}/1000</small></div><span class="badge ${s2.k}">${s2.b?(s2.k==='pend'?s2.t:Math.round(s2.b.r.score)+' · '+s2.t):s2.t}</span></div>
       <div class="acts">${!st.access?'<span class="muted">Tes belum dibuka oleh pengelola.</span>':left>0?`<a class="btn sm beret" href="#tq-${t.id}">▶ ${a.length?'Kerjakan lagi':'Kerjakan'}</a><span class="muted">Sisa percobaan: ${left}</span>`:'<span class="muted">Percobaan sudah habis.</span>'}</div></div>`;
   };
   return shell(`<div class="tr-grid">${trSidebar(s.program,sid)}<section class="tr-main"><div class="tr-head"><div><small>${esc(s.program)}</small><h2>${esc(s.label)}</h2></div>${isMgr()?'<button class="btn sm light" id="addTest">+ Tambah Test</button>':''}</div>
     <div class="tr-body">${tests.map(card).join('')||'<p class="empty" style="color:#667058">Belum ada tes pada metode ini.</p>'}</div></section></div>`,{back:'program'});
 }
 function bindMethod(sid){
-  const s=DB.tr.stages.find(x=>x.id===sid);bindSidebar(s.program);
+  const s=DB.tr.stages.find(x=>x.id===sid);bindSidebar(s.program);bindMaterialList();
   const add=$('#addTest');if(add)add.onclick=()=>{
     openModal(`<div class="box"><button class="x" data-close>✕</button><div class="in"><h2 style="font-size:22px">Tambah Test</h2><form id="f-nt" style="margin-top:14px"><label class="f">Nama tes</label><input class="i" name="n" required maxlength="100" placeholder="Mis. Post Test Pendidikan Dasar"><button class="btn beret" type="submit">Tambah</button></form></div></div>`);
     $('#f-nt').onsubmit=e=>{e.preventDefault();const n=val(e.target,'n');if(!n)return;const id='t'+uid();DB.tr.tests.push({id,program:s.program,stageId:sid,name:n,ai:false});stOf(id).instruction=DEFAULT_INSTR;persistTr();closeModal();location.hash='tb-'+id}};
@@ -749,6 +749,7 @@ function render(){
        if(m){if(!guard())return;const id=m[2],k=m[1];if((k==='tb'||k==='ts')&&!isMgr()){location.hash='dashboard';return}
          const v=k==='m'?viewMethod(id):k==='tb'?viewBuilder(id):k==='ts'?viewScores(id):viewQuiz(id);if(v==null)return;
          set(v,()=>k==='m'?bindMethod(id):k==='tb'?bindBuilder(id):k==='ts'?bindScores(id):bindQuiz(id));break}}
+      if(/^(mn|me|mt)-/.test(h)){if(!guard())return;if(routeMaterial(h,set))break;return}
       if(h.startsWith('berita-')){const n=DB.news.find(x=>x.id===h.slice(7));if(n){set(viewArticle(n),bindArticle);break}}
       set(viewHome(),bindHome);
   }
