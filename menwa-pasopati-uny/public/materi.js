@@ -4,26 +4,22 @@
    baru dipanggil setelah app.js selesai dimuat)
    ========================================================= */
 const MAT_MAX_BYTES=10_000_000;
-const MAT_ACCEPT='.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png';
+const MAT_ACCEPT='.pdf,.docx,.pptx,.xlsx,.xls,.jpg,.jpeg,.png';
 
 const matsOf=sid=>((DB.tr.mats||{})[sid]||[]);
 const matById=id=>Object.values(DB.tr.mats||{}).flat().find(m=>m.id===id);
 const matExt=m=>m.kind==='text'?'BACA':String(m.fileName.split('.').pop()||'FILE').toUpperCase();
 const matSize=n=>n<1e6?Math.max(1,Math.round(n/1000))+' KB':(n/1e6).toFixed(1).replace('.',',')+' MB';
 const matInfo=m=>m.kind==='text'?'Materi bacaan':matExt(m)+' · '+matSize(m.size);
-/* PDF, gambar, dan tulisan dibuka di halaman; file Office diunduh */
-const matInline=m=>/^(application\/pdf|image\/)/.test(m.mime);
-function matLink(m,cls,inner){
-  const file='/api/training/file/'+encodeURIComponent(m.id);
-  if(m.kind==='text')return `<a class="${cls}" href="#mt-${esc(m.id)}">${inner}</a>`;
-  return `<a class="${cls}" href="${file}" ${matInline(m)?'target="_blank" rel="noopener"':'download'}>${inner}</a>`;
-}
+const matFileUrl=m=>'/api/training/file/'+encodeURIComponent(m.id);
+/* semua materi dibuka di dalam website, tidak ada yang langsung diunduh */
+const matLink=(m,cls,inner)=>`<a class="${cls}" href="#mt-${esc(m.id)}">${inner}</a>`;
 
 /* ---------- kartu materi pada halaman metode ---------- */
 /* Peserta: seluruh kartu bisa diklik. Pengelola: ditambah tombol ubah & hapus. */
 function materialCards(sid){
   return matsOf(sid).map(m=>{
-    const inner=`<span class="mat-ic">${esc(matExt(m))}</span><span class="mat-tx"><small>MATERI</small><b>${esc(m.title)}</b><span>${esc(matInfo(m))}</span></span><span class="mat-go">${m.kind==='file'&&!matInline(m)?'⇩ Unduh':'Buka →'}</span>`;
+    const inner=`<span class="mat-ic">${esc(matExt(m))}</span><span class="mat-tx"><small>MATERI</small><b>${esc(m.title)}</b><span>${esc(matInfo(m))}</span></span><span class="mat-go">Lihat →</span>`;
     if(!isMgr())return matLink(m,'mat-card',inner);
     return `<div class="mat-card mgr">${matLink(m,'mat-open',inner)}${m.kind==='text'?`<a class="ib" href="#me-${esc(m.id)}" title="Ubah materi">✎</a>`:''}<button class="ib dng" data-delm="${esc(m.id)}" title="Hapus materi">✕</button></div>`;
   }).join('');
@@ -64,7 +60,8 @@ function viewMaterialForm(st,m){
   ${m?'':`<div class="mat-modes"><button type="button" data-mode="file" class="on"><b>⇪ Upload File</b><span>Sudah punya PDF, Word, atau PowerPoint</span></button><button type="button" data-mode="text"><b>✎ Tulis Materi</b><span>Ketik di sini, lalu generate</span></button></div>`}
   <div class="panel"><label class="f">Judul materi</label><input class="i" id="mat-title" maxlength="120" placeholder="Mis. Sejarah Resimen Mahasiswa" value="${esc(m?m.title:'')}">
     ${m?'':`<div id="pane-file">
-      <label class="mat-drop" id="mat-drop"><input type="file" id="mat-file" accept="${MAT_ACCEPT}"><b>Klik untuk memilih file</b><span>atau seret file ke kotak ini</span><span>PDF, Word, PowerPoint, Excel, JPG, PNG · maksimal 10 MB</span><em id="mat-picked"></em></label>
+      <label class="mat-drop" id="mat-drop"><input type="file" id="mat-file" accept="${MAT_ACCEPT}"><b>Klik untuk memilih file</b><span>atau seret file ke kotak ini</span><span>PDF, Word (.docx), PowerPoint (.pptx), Excel, JPG, PNG · maksimal 10 MB</span><em id="mat-picked"></em></label>
+      <p class="sub">Peserta melihat file langsung di website. Untuk PowerPoint, hasil paling persis didapat bila disimpan dulu sebagai PDF.</p>
       <button class="btn beret" id="mat-upload">Terbitkan Materi</button></div>`}
     <div id="pane-text" ${m?'':'hidden'}>
       <label class="f">Isi materi (boleh berupa catatan poin-poin)</label>
@@ -93,6 +90,7 @@ function bindMaterialForm(st,m){
     const input=$('#mat-file'),drop=$('#mat-drop');let file=null;
     const pick=f=>{if(!f)return;
       if(f.size>MAT_MAX_BYTES){toast('Ukuran file maksimal 10 MB');return}
+      if(/\.(doc|ppt)$/i.test(f.name)){toast('Format lama .doc/.ppt: simpan dulu sebagai PDF, .docx, atau .pptx');return}
       if(!MAT_ACCEPT.split(',').some(x=>f.name.toLowerCase().endsWith(x))){toast('Jenis file tidak didukung');return}
       file=f;$('#mat-picked').textContent='✔ '+f.name+' ('+matSize(f.size)+')';
       if(!title.value.trim())title.value=f.name.replace(/\.[^.]+$/,'').slice(0,120)};
@@ -124,6 +122,24 @@ function bindMaterialForm(st,m){
       await done(m?'Materi diperbarui':'Materi diterbitkan')})};
 }
 
+/* ---------- halaman lihat file ---------- */
+function viewFile(st,m){
+  return shell(`<div class="mat-head"><div><small>MATERI · ${esc(st.label)}</small><h2>${esc(m.title)}</h2></div>${isMgr()?`<a class="ib" href="${matFileUrl(m)}" download="${esc(m.fileName)}" title="Hanya terlihat oleh pengelola">⇩ File asli</a>`:''}</div>
+  <p class="mat-wait" id="mat-wait" role="status">Membuka materi…</p><div id="mat-view"></div>
+  <a class="btn" href="#m-${esc(st.id)}" style="margin:8px 0 40px">Selesai Membaca</a>`,{back:'m-'+st.id});
+}
+async function bindFile(m){
+  const here=location.hash,host=$('#mat-view'),wait=$('#mat-wait'),ext=matExt(m).toLowerCase();
+  const cant=()=>{host.hidden=true;wait.className='note';wait.textContent=isMgr()?'File ini tidak bisa ditampilkan di website. Simpan sebagai PDF, lalu unggah ulang.':'Materi ini belum bisa ditampilkan. Beri tahu pengelola agar mengunggah ulang sebagai PDF.'};
+  try{
+    const v=await import('/penampil/lihat.js');
+    if(!v.bisaDilihat(ext))return cant();
+    const close=await v.tampilkan(host,matFileUrl(m),ext,m.title);
+    wait.remove();
+    if(location.hash!==here)close();else window.addEventListener('hashchange',close,{once:true});
+  }catch(e){console.error(e);if(!authFail(e))cant()}
+}
+
 /* ---------- router: #mn-<metode> (baru), #me-<materi> (ubah), #mt-<materi> (baca) ---------- */
 function routeMaterial(h,set){
   const kind=h.slice(0,2),id=h.slice(3);
@@ -137,6 +153,7 @@ function routeMaterial(h,set){
     if((location.hash||'').slice(1)!==h)return;
     const m=d.material;
     if(kind==='me')set(viewMaterialForm(st,m),()=>bindMaterialForm(st,m));
+    else if(m.kind==='file')set(viewFile(st,m),()=>bindFile(m));
     else set(shell(`<article class="mat-doc page"><small>MATERI · ${esc(st.label)}</small><h2>${esc(m.title)}</h2>${formatMaterial(m.body)}</article><a class="btn" href="#m-${esc(st.id)}" style="margin-bottom:40px">Selesai Membaca</a>`,{back:'m-'+st.id}));
   },e=>{if(!authFail(e)){toast(e.message);location.hash='m-'+st.id}});
   return true;
