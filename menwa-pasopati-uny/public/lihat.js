@@ -1,7 +1,7 @@
 // Penampil materi: menampilkan PDF, gambar, Word, Excel, dan PowerPoint langsung di halaman.
 // Dimuat oleh materi.js hanya saat sebuah file materi dibuka. Semua proses berjalan di browser
 // pembaca; file tidak dikirim ke layanan lain.
-const BASE = "/penampil/";
+const BASE = "/";
 const MAX_ROWS = 1000, MAX_COLS = 50;
 
 // Isi dokumen ditaruh di shadow root supaya gaya website dan gaya dokumen tidak saling mengganggu.
