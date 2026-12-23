@@ -6,7 +6,7 @@
 const MAT_MAX_BYTES=10_000_000;
 const MAT_ACCEPT='.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png';
 
-const matsOf=tid=>((DB.tr.mats||{})[tid]||[]);
+const matsOf=sid=>((DB.tr.mats||{})[sid]||[]);
 const matById=id=>Object.values(DB.tr.mats||{}).flat().find(m=>m.id===id);
 const matExt=m=>m.kind==='text'?'BACA':String(m.fileName.split('.').pop()||'FILE').toUpperCase();
 const matSize=n=>n<1e6?Math.max(1,Math.round(n/1000))+' KB':(n/1e6).toFixed(1).replace('.',',')+' MB';
@@ -19,17 +19,14 @@ function matLink(m,cls,inner){
   return `<a class="${cls}" href="${file}" ${matInline(m)?'target="_blank" rel="noopener"':'download'}>${inner}</a>`;
 }
 
-/* ---------- kartu materi untuk peserta ---------- */
-function materialCards(tid){
-  return matsOf(tid).map(m=>matLink(m,'mat-card',
-    `<span class="mat-ic">${esc(matExt(m))}</span><span class="mat-tx"><small>MATERI</small><b>${esc(m.title)}</b><span>${esc(matInfo(m))}</span></span><span class="mat-go">${m.kind==='file'&&!matInline(m)?'⇩ Unduh':'Buka →'}</span>`)).join('');
-}
-
-/* ---------- daftar materi di kartu tes pengelola ---------- */
-function materialListMgr(tid){
-  const list=matsOf(tid);if(!list.length)return '';
-  return `<div class="mat-list"><small>MATERI (${list.length})</small>${list.map(m=>`<div class="mat-row"><span class="mat-ic sm">${esc(matExt(m))}</span>${matLink(m,'mat-name',esc(m.title))}<span class="muted">${esc(matInfo(m))}</span>
-    ${m.kind==='text'?`<a class="ib" href="#me-${esc(m.id)}" title="Ubah materi">✎</a>`:''}<button class="ib dng" data-delm="${esc(m.id)}" title="Hapus materi">✕</button></div>`).join('')}</div>`;
+/* ---------- kartu materi pada halaman metode ---------- */
+/* Peserta: seluruh kartu bisa diklik. Pengelola: ditambah tombol ubah & hapus. */
+function materialCards(sid){
+  return matsOf(sid).map(m=>{
+    const inner=`<span class="mat-ic">${esc(matExt(m))}</span><span class="mat-tx"><small>MATERI</small><b>${esc(m.title)}</b><span>${esc(matInfo(m))}</span></span><span class="mat-go">${m.kind==='file'&&!matInline(m)?'⇩ Unduh':'Buka →'}</span>`;
+    if(!isMgr())return matLink(m,'mat-card',inner);
+    return `<div class="mat-card mgr">${matLink(m,'mat-open',inner)}${m.kind==='text'?`<a class="ib" href="#me-${esc(m.id)}" title="Ubah materi">✎</a>`:''}<button class="ib dng" data-delm="${esc(m.id)}" title="Hapus materi">✕</button></div>`;
+  }).join('');
 }
 function bindMaterialList(){
   document.querySelectorAll('[data-delm]').forEach(b=>b.onclick=async()=>{
@@ -62,8 +59,8 @@ function formatMaterial(src){
 }
 
 /* ---------- halaman tambah / ubah materi ---------- */
-function viewMaterialForm(t,m){
-  return shell(`<div class="welcome"><h2>${m?'Ubah Materi':'Tambah Materi'}</h2><p>Untuk: <b>${esc(t.name)}</b>. Materi akan tampil sebagai kartu di atas tombol Kerjakan milik peserta.</p></div>
+function viewMaterialForm(st,m){
+  return shell(`<div class="welcome"><h2>${m?'Ubah Materi':'Tambah Materi'}</h2><p>Untuk metode <b>${esc(st.label)}</b>. Materi akan tampil sebagai kartu tersendiri di halaman peserta.</p></div>
   ${m?'':`<div class="mat-modes"><button type="button" data-mode="file" class="on"><b>⇪ Upload File</b><span>Sudah punya PDF, Word, atau PowerPoint</span></button><button type="button" data-mode="text"><b>✎ Tulis Materi</b><span>Ketik di sini, lalu generate</span></button></div>`}
   <div class="panel"><label class="f">Judul materi</label><input class="i" id="mat-title" maxlength="120" placeholder="Mis. Sejarah Resimen Mahasiswa" value="${esc(m?m.title:'')}">
     ${m?'':`<div id="pane-file">
@@ -78,11 +75,11 @@ function viewMaterialForm(t,m){
       <div id="mat-preview" hidden><label class="f">Hasil materi</label><div class="mat-doc" id="mat-doc"></div>
         <button class="btn beret" id="mat-save">${m?'Simpan Perubahan':'Terbitkan Materi'}</button></div>
     </div>
-  </div>`,{back:'m-'+t.stageId});
+  </div>`,{back:'m-'+st.id});
 }
-function bindMaterialForm(t,m){
+function bindMaterialForm(st,m){
   const title=$('#mat-title'),body=$('#mat-body');
-  const done=async msg=>{try{await loadTraining()}catch{}toast(msg);location.hash='m-'+t.stageId};
+  const done=async msg=>{try{await loadTraining()}catch{}toast(msg);location.hash='m-'+st.id};
   const needTitle=()=>{if(title.value.trim())return false;toast('Isi judul materi dulu');title.focus();return true};
   /* tombol dikunci selama proses agar tidak terkirim dua kali */
   const busy=async(btn,label,fn)=>{const old=btn.textContent;btn.disabled=true;btn.textContent=label;
@@ -105,7 +102,7 @@ function bindMaterialForm(t,m){
     drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');pick(e.dataTransfer.files[0])};
     $('#mat-upload').onclick=e=>{if(!file){toast('Pilih file dulu');return}if(needTitle())return;
       busy(e.target,'Mengunggah…',async()=>{
-        const q=new URLSearchParams({testId:t.id,title:title.value,name:file.name});
+        const q=new URLSearchParams({stageId:st.id,title:title.value,name:file.name});
         const r=await fetch('/api/training/material-file?'+q,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream'},body:file});
         const d=await r.json().catch(()=>({}));
         if(!r.ok){const err=new Error(d.error||'Unggah gagal ('+r.status+')');err.status=r.status;throw err}
@@ -119,28 +116,28 @@ function bindMaterialForm(t,m){
   $('#mat-gen').onclick=()=>{if(needTitle())return;if(!body.value.trim()){toast('Isi materi masih kosong');body.focus();return}
     preview();$('#mat-preview').scrollIntoView({behavior:'smooth',block:'start'})};
   const ai=$('#mat-ai');if(ai)ai.onclick=()=>{if(needTitle())return;
-    busy(ai,'AI sedang menyusun…',async()=>{const d=await api('POST','/api/training/material-ai',{testId:t.id,title:title.value,body:body.value});
+    busy(ai,'AI sedang menyusun…',async()=>{const d=await api('POST','/api/training/material-ai',{stageId:st.id,title:title.value,body:body.value});
       body.value=d.text;preview();toast('Selesai. Periksa isinya sebelum diterbitkan.')})};
   $('#mat-save').onclick=e=>{if(needTitle())return;
-    busy(e.target,'Menyimpan…',async()=>{const data={testId:t.id,title:title.value,body:body.value};
+    busy(e.target,'Menyimpan…',async()=>{const data={stageId:st.id,title:title.value,body:body.value};
       if(m)await api('PUT','/api/training/material/'+m.id,data);else await api('POST','/api/training/material',data);
       await done(m?'Materi diperbarui':'Materi diterbitkan')})};
 }
 
-/* ---------- router: #mn-<tes> (baru), #me-<materi> (ubah), #mt-<materi> (baca) ---------- */
+/* ---------- router: #mn-<metode> (baru), #me-<materi> (ubah), #mt-<materi> (baca) ---------- */
 function routeMaterial(h,set){
   const kind=h.slice(0,2),id=h.slice(3);
   const meta=kind==='mn'?null:matById(id);
-  const t=testById(kind==='mn'?id:meta&&meta.testId);
-  if(!t||(kind!=='mt'&&!isMgr())){location.hash='dashboard';return false}
-  setProg(t.program);
-  if(kind==='mn'){set(viewMaterialForm(t,null),()=>bindMaterialForm(t,null));return true}
+  const sid=kind==='mn'?id:meta&&meta.stageId,st=DB.tr.stages.find(x=>x.id===sid);
+  if(!st||(kind!=='mt'&&!isMgr())){location.hash='dashboard';return false}
+  setProg(st.program);
+  if(kind==='mn'){set(viewMaterialForm(st,null),()=>bindMaterialForm(st,null));return true}
   set('<div class="boot">Memuat…</div>');
   api('GET','/api/training/material/'+encodeURIComponent(id)).then(d=>{
     if((location.hash||'').slice(1)!==h)return;
     const m=d.material;
-    if(kind==='me')set(viewMaterialForm(t,m),()=>bindMaterialForm(t,m));
-    else set(shell(`<article class="mat-doc page"><small>MATERI · ${esc(t.name)}</small><h2>${esc(m.title)}</h2>${formatMaterial(m.body)}</article><a class="btn" href="#m-${esc(t.stageId)}" style="margin-bottom:40px">Selesai Membaca</a>`,{back:'m-'+t.stageId}));
-  },e=>{if(!authFail(e)){toast(e.message);location.hash='m-'+t.stageId}});
+    if(kind==='me')set(viewMaterialForm(st,m),()=>bindMaterialForm(st,m));
+    else set(shell(`<article class="mat-doc page"><small>MATERI · ${esc(st.label)}</small><h2>${esc(m.title)}</h2>${formatMaterial(m.body)}</article><a class="btn" href="#m-${esc(st.id)}" style="margin-bottom:40px">Selesai Membaca</a>`,{back:'m-'+st.id}));
+  },e=>{if(!authFail(e)){toast(e.message);location.hash='m-'+st.id}});
   return true;
 }
