@@ -394,7 +394,7 @@ function bindSidebar(prog){
   document.querySelectorAll('[data-dels]').forEach(b=>b.onclick=()=>{
     if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='?';b.title='Klik lagi untuk menghapus';setTimeout(()=>{b.dataset.arm='0';b.textContent='✕'},2500);return}
     const id=b.dataset.dels;DB.tr.tests.filter(t=>t.stageId===id).forEach(t=>{delete DB.tr.qs[t.id];delete DB.tr.st[t.id];DB.tr.sc=DB.tr.sc.filter(a=>a.testId!==t.id)});
-    DB.tr.tests=DB.tr.tests.filter(t=>t.stageId!==id);DB.tr.stages=DB.tr.stages.filter(s=>s.id!==id);persistTr();toast('Metode dihapus');
+    if(DB.tr.mats)delete DB.tr.mats[id];DB.tr.tests=DB.tr.tests.filter(t=>t.stageId!==id);DB.tr.stages=DB.tr.stages.filter(s=>s.id!==id);persistTr();toast('Metode dihapus');
     if((location.hash||'').slice(1)==='m-'+id)location.hash='program';else render()});
 }
 
@@ -420,14 +420,14 @@ function viewMethod(sid){
     const n=new Set(DB.tr.sc.filter(a=>a.testId===t.id).map(a=>a.username)).size;
     if(isMgr())return `<div class="tr-test"><div class="top"><div><h3>${esc(t.name)}</h3><small>👥 ${n} peserta mengerjakan · ${qsOf(t.id).length} soal</small></div>
       <label class="sw"><span>AI Grading</span><input type="checkbox" data-ai="${t.id}" ${t.ai?'checked':''}><i></i><b>${t.ai?'ON':'OFF'}</b></label></div>
-      <div class="acts"><a class="btn sm" href="#tb-${t.id}">✎ Buat Soal</a><a class="btn sm ghost" href="#ts-${t.id}">👥 Lihat Peserta</a><a class="btn sm ghost" href="#tq-${t.id}">👁 Preview</a><a class="btn sm beret" href="#mn-${t.id}">＋ Tambah Materi</a>
-      <span class="sp"></span><button class="ib" data-rnt="${t.id}" title="Ubah nama tes">✎</button><button class="ib dng" data-delt="${t.id}" title="Hapus tes">✕</button></div>${materialListMgr(t.id)}</div>`;
+      <div class="acts"><a class="btn sm" href="#tb-${t.id}">✎ Buat Soal</a><a class="btn sm ghost" href="#ts-${t.id}">👥 Lihat Peserta</a><a class="btn sm ghost" href="#tq-${t.id}">👁 Preview</a>
+      <span class="sp"></span><button class="ib" data-rnt="${t.id}" title="Ubah nama tes">✎</button><button class="ib dng" data-delt="${t.id}" title="Hapus tes">✕</button></div></div>`;
     const st=stOf(t.id),a=attemptsOf(t.id,me.username),s2=statusOf(t.id,me.username),left=st.maxAttempts-a.length;
-    return `${materialCards(t.id)}<div class="tr-test"><div class="top"><div><h3>${esc(t.name)}</h3><small>${qsOf(t.id).length} soal${st.timerOn?' · '+st.minutes+' menit':''} · batas lulus ${st.pass}/1000</small></div><span class="badge ${s2.k}">${s2.b?(s2.k==='pend'?s2.t:Math.round(s2.b.r.score)+' · '+s2.t):s2.t}</span></div>
+    return `<div class="tr-test"><div class="top"><div><h3>${esc(t.name)}</h3><small>${qsOf(t.id).length} soal${st.timerOn?' · '+st.minutes+' menit':''} · batas lulus ${st.pass}/1000</small></div><span class="badge ${s2.k}">${s2.b?(s2.k==='pend'?s2.t:Math.round(s2.b.r.score)+' · '+s2.t):s2.t}</span></div>
       <div class="acts">${!st.access?'<span class="muted">Tes belum dibuka oleh pengelola.</span>':left>0?`<a class="btn sm beret" href="#tq-${t.id}">▶ ${a.length?'Kerjakan lagi':'Kerjakan'}</a><span class="muted">Sisa percobaan: ${left}</span>`:'<span class="muted">Percobaan sudah habis.</span>'}</div></div>`;
   };
-  return shell(`<div class="tr-grid">${trSidebar(s.program,sid)}<section class="tr-main"><div class="tr-head"><div><small>${esc(s.program)}</small><h2>${esc(s.label)}</h2></div>${isMgr()?'<button class="btn sm light" id="addTest">+ Tambah Test</button>':''}</div>
-    <div class="tr-body">${tests.map(card).join('')||'<p class="empty" style="color:#667058">Belum ada tes pada metode ini.</p>'}</div></section></div>`,{back:'program'});
+  return shell(`<div class="tr-grid">${trSidebar(s.program,sid)}<section class="tr-main"><div class="tr-head"><div><small>${esc(s.program)}</small><h2>${esc(s.label)}</h2></div>${isMgr()?`<div class="tr-head-acts"><a class="btn sm light" href="#mn-${sid}">+ Tambah Materi</a><button class="btn sm light" id="addTest">+ Tambah Test</button></div>`:''}</div>
+    <div class="tr-body">${materialCards(sid)+tests.map(card).join('')||'<p class="empty" style="color:#667058">Belum ada materi atau tes pada metode ini.</p>'}</div></section></div>`,{back:'program'});
 }
 function bindMethod(sid){
   const s=DB.tr.stages.find(x=>x.id===sid);bindSidebar(s.program);bindMaterialList();
