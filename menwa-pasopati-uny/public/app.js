@@ -183,7 +183,7 @@ function viewHome(){
   </div></section>
 
   ${(c.name||c.quote||safeImg(c.photo))?`  <section class="sec cmd"><div class="wrap">
-    <div class="sec-title"><span class="dot"></span><h2>Komandan Kita</h2></div>
+    <div class="sec-title"><span class="dot"></span><h2>Komandan Satuan</h2></div>
     <div class="cmd-box">
       <div class="cmd-photo" style="background-image:url('${(safeImg(c.photo)||personSVG()).replace(/'/g,'%27')}')"></div>
       <div><div class="cmd-q">“</div><blockquote>${esc(c.quote)}</blockquote>
