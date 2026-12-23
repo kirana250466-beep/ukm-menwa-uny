@@ -15,8 +15,6 @@ const TYPES = {
   jpg: ["image/jpeg", [0xff, 0xd8, 0xff], true],
   jpeg: ["image/jpeg", [0xff, 0xd8, 0xff], true],
   png: ["image/png", [0x89, 0x50, 0x4e, 0x47], true],
-  doc: ["application/msword", OLE, false],
-  ppt: ["application/vnd.ms-powerpoint", OLE, false],
   xls: ["application/vnd.ms-excel", OLE, false],
   docx: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", ZIP, false],
   pptx: ["application/vnd.openxmlformats-officedocument.presentationml.presentation", ZIP, false],
@@ -107,6 +105,7 @@ export async function saveFileMaterial(db, request, url, stageId) {
   const fileName = String(url.searchParams.get("name") || "").replace(/[\\/\x00-\x1f"]/g, "_").slice(-120);
   const ext = (fileName.split(".").pop() || "").toLowerCase();
   const type = Object.hasOwn(TYPES, ext) ? TYPES[ext] : null;
+  if (ext === "doc" || ext === "ppt") return fail(415, `Format lama .${ext} tidak bisa ditampilkan di website. Simpan dulu sebagai PDF atau .${ext}x, lalu unggah lagi.`);
   if (!type) return fail(415, "Jenis file tidak didukung. Gunakan PDF, Word, PowerPoint, Excel, JPG, atau PNG.");
   const tooBig = () => fail(413, "Ukuran file maksimal 10 MB.");
   if (Number(request.headers.get("Content-Length") || 0) > MAX_FILE_BYTES) return tooBig();
