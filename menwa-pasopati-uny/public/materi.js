@@ -132,7 +132,7 @@ async function bindFile(m){
   const here=location.hash,host=$('#mat-view'),wait=$('#mat-wait'),ext=matExt(m).toLowerCase();
   const cant=()=>{host.hidden=true;wait.className='note';wait.textContent=isMgr()?'File ini tidak bisa ditampilkan di website. Simpan sebagai PDF, lalu unggah ulang.':'Materi ini belum bisa ditampilkan. Beri tahu pengelola agar mengunggah ulang sebagai PDF.'};
   try{
-    const v=await import('/penampil/lihat.js');
+    const v=await import('/lihat.js');
     if(!v.bisaDilihat(ext))return cant();
     const close=await v.tampilkan(host,matFileUrl(m),ext,m.title);
     wait.remove();
