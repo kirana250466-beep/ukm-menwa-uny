@@ -69,7 +69,9 @@ Alur: **Dashboard → Program → Capaian / Metode (mis. Teori, Pre Test) → Te
 Pada halaman metode, tombol **+ Tambah Materi** ada di samping **+ Tambah Test** (Developer, Kaur, Komandan pada
 programnya). Materi dan tes berdiri sendiri: metode boleh berisi materi saja, tes saja, atau keduanya.
 
-- **Upload File**: PDF, Word, PowerPoint, Excel, JPG, PNG; maksimal 10 MB.
+- **Upload File**: PDF, Word (.docx), PowerPoint (.pptx), Excel, JPG, PNG; maksimal 10 MB. File dibuka langsung di
+  website (bukan diunduh) lewat penampil di `public/penampil/`; file tidak dikirim ke layanan lain. Format lama
+  .doc dan .ppt perlu disimpan ulang sebagai PDF, .docx, atau .pptx.
 - **Tulis Materi**: ketik isi, klik **Generate** untuk melihat hasil rapinya, lalu **Terbitkan**. Bila
   `OPENAI_API_KEY` sudah diisi, tombol **Kembangkan dengan AI** menyusun materi dari catatan pendek
   (catatan dikirim ke OpenAI hanya saat tombol ditekan; periksa hasilnya sebelum diterbitkan).
@@ -114,6 +116,7 @@ src/worker.js       API, login, hak akses, konten beranda
 src/training.js     modul pelatihan (program, soal, nilai, AI)
 src/materials.js    materi (unggah file, tulisan, generate AI)
 public/materi.js    tampilan materi
+public/penampil/    penampil PDF, Word, Excel, PowerPoint (lihat.js + pustaka pihak ketiga)
 src/seed.js         isi awal (berita, pelatihan, akun awal)
 public/             tampilan (index.html, app.js, style.css, img/)
 ```
