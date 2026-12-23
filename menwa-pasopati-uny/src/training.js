@@ -2,7 +2,7 @@
 // Semua aturan akses dan penilaian dijalankan di server; browser tidak dipercaya.
 
 import {
-  initMaterials, listMaterials, findMaterial, materialDetail, deleteMaterial, deleteMaterialsOfTest,
+  initMaterials, listMaterials, findMaterial, materialDetail, deleteMaterial, deleteMaterialsOfStage,
   saveTextMaterial, saveFileMaterial, serveFile, generateMaterial,
 } from "./materials.js";
 
@@ -108,7 +108,7 @@ function getTraining(db, env, me) {
   }
   const rev = {};
   for (const p of mine) rev[p] = tr.rev[p] || 0;
-  return resp({ programs: mine, stages, tests, qs, st, rev, attempts, people, mats: listMaterials(db, ids), aiAvailable: !!env.OPENAI_API_KEY });
+  return resp({ programs: mine, stages, tests, qs, st, rev, attempts, people, mats: listMaterials(db, stages.map((s) => s.id)), aiAvailable: !!env.OPENAI_API_KEY });
 }
 
 /* ---------- validasi isi satu program ---------- */
@@ -122,6 +122,7 @@ function cleanProgram(program, tr, b) {
   const stageIds = new Set();
   for (const s of stagesIn) {
     if (!s || !ID_RE.test(String(s.id)) || stageIds.has(s.id)) return "ID metode tidak valid.";
+    if (tr.stages.some((x) => x.id === s.id && norm(x.program) !== norm(program))) return "ID metode bentrok dengan program lain. Muat ulang halaman.";
     const label = str(s.label, 40).trim();
     if (!label) return "Nama metode wajib diisi.";
     stageIds.add(s.id);
@@ -182,9 +183,11 @@ async function putProgram(db, me, body) {
   if (typeof c === "string") return fail(400, c);
   const keep = new Set(c.tests.map((t) => t.id));
   const removed = tr.tests.filter((t) => norm(t.program) === norm(key) && !keep.has(t.id));
+  const keepStages = new Set(c.stages.map((s) => s.id));
+  for (const s of tr.stages) if (norm(s.program) === norm(key) && !keepStages.has(s.id)) deleteMaterialsOfStage(db, s.id);
   tr.stages = tr.stages.filter((s) => norm(s.program) !== norm(key)).concat(c.stages);
   tr.tests = tr.tests.filter((t) => norm(t.program) !== norm(key)).concat(c.tests);
-  for (const t of removed) { delete tr.qs[t.id]; delete tr.st[t.id]; db.run("DELETE FROM scores WHERE test_id = ?", t.id); deleteMaterialsOfTest(db, t.id); }
+  for (const t of removed) { delete tr.qs[t.id]; delete tr.st[t.id]; db.run("DELETE FROM scores WHERE test_id = ?", t.id); }
   Object.assign(tr.qs, c.qs);
   Object.assign(tr.st, c.st);
   tr.rev[key] = curRev + 1;
@@ -332,27 +335,27 @@ async function aiGrade(db, env, me, body) {
 }
 
 /* ---------- materi: pemeriksaan hak akses ---------- */
-// Pengelola: hanya tes di program miliknya. Peserta: hanya membaca materi programnya.
-function canOpenTest(db, me, testId) {
-  const t = testOf(loadTr(db), String(testId));
-  return !!t && me.role !== "admin" && isMine(me, t.program);
+// Pengelola: hanya metode di program miliknya. Peserta: hanya membaca materi programnya.
+function canOpenStage(db, me, stageId) {
+  const s = loadTr(db).stages.find((x) => x.id === String(stageId));
+  return !!s && me.role !== "admin" && isMine(me, s.program);
 }
 
 async function handleMaterial(db, env, request, url, me, readJson) {
   const path = url.pathname, method = request.method;
   const mgr = MANAGERS.includes(me.role);
-  const denied = () => fail(404, "Materi atau tes tidak ditemukan.");
+  const denied = () => fail(404, "Materi atau metode tidak ditemukan.");
 
   let m = path.match(/^\/api\/training\/(material|file)\/(m[a-f0-9]{16})$/);
   if (m) {
     const row = findMaterial(db, m[2]);
-    if (!row || !canOpenTest(db, me, row.test_id)) return denied();
+    if (!row || !canOpenStage(db, me, row.stage_id)) return denied();
     if (method === "GET") return m[1] === "file" ? serveFile(db, row) : materialDetail(row);
     if (!mgr || m[1] !== "material") return fail(403, "Tidak berhak.");
     if (method === "DELETE") { deleteMaterial(db, row.id); return resp({ ok: true }); }
     if (method === "PUT" && row.kind === "text") {
       const body = await readJson(request);
-      return body ? saveTextMaterial(db, row.test_id, body, row) : fail(400, "Data tidak valid.");
+      return body ? saveTextMaterial(db, row.stage_id, body, row) : fail(400, "Data tidak valid.");
     }
     return denied();
   }
@@ -360,13 +363,13 @@ async function handleMaterial(db, env, request, url, me, readJson) {
   if (method !== "POST") return denied();
   if (!mgr) return fail(403, "Hanya pengelola yang dapat menambah materi.");
   if (path === "/api/training/material-file") {
-    const testId = url.searchParams.get("testId");
-    return canOpenTest(db, me, testId) ? saveFileMaterial(db, request, url, testId) : denied();
+    const stageId = url.searchParams.get("stageId");
+    return canOpenStage(db, me, stageId) ? saveFileMaterial(db, request, url, stageId) : denied();
   }
   const body = await readJson(request);
   if (!body) return fail(400, "Data tidak valid.");
-  if (!canOpenTest(db, me, body.testId)) return denied();
-  if (path === "/api/training/material") return saveTextMaterial(db, String(body.testId), body);
+  if (!canOpenStage(db, me, body.stageId)) return denied();
+  if (path === "/api/training/material") return saveTextMaterial(db, String(body.stageId), body);
   if (path === "/api/training/material-ai") return generateMaterial(env, body);
   return denied();
 }
