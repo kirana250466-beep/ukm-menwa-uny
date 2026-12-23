@@ -66,15 +66,16 @@ Alur: **Dashboard → Program → Capaian / Metode (mis. Teori, Pre Test) → Te
 
 ### Materi
 
-Pada halaman metode, tiap kartu tes punya tombol **＋ Tambah Materi** (Developer, Kaur, Komandan pada programnya).
+Pada halaman metode, tombol **+ Tambah Materi** ada di samping **+ Tambah Test** (Developer, Kaur, Komandan pada
+programnya). Materi dan tes berdiri sendiri: metode boleh berisi materi saja, tes saja, atau keduanya.
 
 - **Upload File**: PDF, Word, PowerPoint, Excel, JPG, PNG; maksimal 10 MB.
 - **Tulis Materi**: ketik isi, klik **Generate** untuk melihat hasil rapinya, lalu **Terbitkan**. Bila
   `OPENAI_API_KEY` sudah diisi, tombol **Kembangkan dengan AI** menyusun materi dari catatan pendek
   (catatan dikirim ke OpenAI hanya saat tombol ditekan; periksa hasilnya sebelum diterbitkan).
 
-Materi tampil sebagai kartu di atas kartu tes peserta, walaupun tesnya belum dibuka. Menghapus tes atau
-metode ikut menghapus materinya. Maksimal 20 materi per tes.
+Materi tampil sebagai kartu tersendiri di halaman metode peserta, di atas kartu tes bila ada. Menghapus tes tidak
+menghapus materi; menghapus metode menghapus materi di dalamnya. Maksimal 20 materi per metode.
 
 ### Penilaian uraian dengan AI (GPT-5 mini) — opsional
 
